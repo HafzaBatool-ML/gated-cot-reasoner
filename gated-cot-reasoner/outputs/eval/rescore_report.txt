@@ -1,0 +1,103 @@
+pk_base_math500: gold='63' pred=None True -> False
+pk_base_math500: gold='27' pred=None True -> False
+pk_base_math500: gold='3' pred=None True -> False
+pk_base_math500: gold='1736' pred=None True -> False
+pk_base_math500: gold='120^\\circ' pred=None True -> False
+pk_base_math500: gold='10080' pred=None True -> False
+pk_base_math500: gold='2' pred=None True -> False
+pk_base_math500: gold='2' pred=None True -> False
+pk_base_math500: gold='2' pred=None True -> False
+pk_base_math500: gold='2' pred=None True -> False
+pk_base_math500: gold='2' pred=None True -> False
+pk_base_math500: gold='2' pred=None True -> False
+pk_base_math500: gold='2' pred=None True -> False
+pk_base_math500: gold='\\$32,\\!348' pred='32348' False -> True
+pk_base_math500: gold='\\$32,\\!348' pred='32348' False -> True
+pk_control_math500: gold='3' pred=None True -> False
+pk_control_math500: gold='15' pred=None True -> False
+pk_control_math500: gold='333' pred=None True -> False
+pk_control_math500: gold='2' pred=None True -> False
+pk_control_math500: gold='2' pred=None True -> False
+pk_control_math500: gold='2' pred=None True -> False
+pk_control_math500: gold='2' pred=None True -> False
+pk_control_math500: gold='90^\\circ' pred=None True -> False
+pk_control_math500: gold='\\frac{16}{5}' pred=None True -> False
+pk_headwise_math500: gold='27' pred=None True -> False
+pk_headwise_math500: gold='27' pred=None True -> False
+pk_headwise_math500: gold='3' pred=None True -> False
+pk_headwise_math500: gold='15' pred=None True -> False
+pk_headwise_math500: gold='1736' pred=None True -> False
+pk_headwise_math500: gold='10080' pred=None True -> False
+pk_headwise_math500: gold='2' pred=None True -> False
+pk_headwise_math500: gold='\\frac{16}{5}' pred=None True -> False
+pk_headwise_math500: gold='\\frac{16}{5}' pred=None True -> False
+pk_headwise_math500: gold='\\frac{16}{5}' pred=None True -> False
+r1_base_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_base_math500: gold='\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}' pred='\\begin{pmatrix} \\dfrac{16}{49} \\\\ \\dfrac{48}{49} \\\\ \\dfrac{24}{49} \\end{pmatrix}' False -> True
+r1_base_math500: gold='\\frac 34' pred='\\dfrac{3}{4}' False -> True
+r1_base_math500: gold='4210_{5}' pred='4210' False -> True
+r1_base_math500: gold='46' pred=None True -> False
+r1_base_math500: gold='2' pred=None True -> False
+r1_base_math500: gold='6' pred=None True -> False
+r1_control_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_control_math500: gold='\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}' pred='<span class="mathjax">\\begin{pmatrix} \\dfrac{16}{49} \\\\ \\dfrac{48}{49} \\\\ \\dfrac{24}{49} \\end{pmatrix} </span>' False -> True
+r1_control_math500: gold='\\frac 34' pred='3/4' False -> True
+r1_control_math500: gold='6' pred=None True -> False
+r1_control_math500: gold='4210_{5}' pred='4210' False -> True
+r1_control_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_control_math500: gold='1' pred=None True -> False
+r1_control_math500: gold='204_5' pred='204' False -> True
+r1_control_s43_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_control_s43_math500: gold='1.25' pred=None True -> False
+r1_control_s43_math500: gold='\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}' pred='\\begin{pmatrix} \\dfrac{16}{49} \\\\ \\dfrac{48}{49} \\\\ \\dfrac{24}{49} \\end{pmatrix}' False -> True
+r1_control_s43_math500: gold='\\frac 34' pred='3/4' False -> True
+r1_control_s43_math500: gold='4210_{5}' pred='4210' False -> True
+r1_control_s43_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_control_s43_math500: gold='204_5' pred='204' False -> True
+r1_control_s43_math500: gold='5' pred=None True -> False
+r1_control_s44_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_control_s44_math500: gold='1' pred=None True -> False
+r1_control_s44_math500: gold='\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}' pred='\\begin{pmatrix} \\dfrac{16}{49} \\\\ \\dfrac{48}{49} \\\\ \\dfrac{24}{49} \\end{pmatrix}' False -> True
+r1_control_s44_math500: gold='4210_{5}' pred='4210' False -> True
+r1_control_s44_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_control_s44_math500: gold='204_5' pred='204' False -> True
+r1_elementwise_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_elementwise_math500: gold='\\frac 34' pred='3/4' False -> True
+r1_elementwise_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_elementwise_math500: gold='0' pred=None True -> False
+r1_elementwise_math500: gold='28800' pred=None True -> False
+r1_elementwise_s43_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_elementwise_s43_math500: gold='1' pred=None True -> False
+r1_elementwise_s43_math500: gold='\\frac 34' pred='3/4' False -> True
+r1_elementwise_s43_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_elementwise_s43_math500: gold='204_5' pred='204' False -> True
+r1_elementwise_s44_math500: gold='\\frac 34' pred='3/4' False -> True
+r1_elementwise_s44_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_elementwise_s44_math500: gold='100' pred=None True -> False
+r1_elementwise_s44_math500: gold='2' pred=None True -> False
+r1_headwise_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_headwise_math500: gold='2' pred=None True -> False
+r1_headwise_math500: gold='\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}' pred='\\begin{pmatrix} \\dfrac{16}{49} \\\\ \\dfrac{48}{49} \\\\ \\dfrac{24}{49} \\end{pmatrix}' False -> True
+r1_headwise_math500: gold='\\frac 34' pred='3/4' False -> True
+r1_headwise_math500: gold='4210_{5}' pred='4210' False -> True
+r1_headwise_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_headwise_math500: gold='10' pred=None True -> False
+r1_headwise_math500: gold='63' pred=None True -> False
+r1_headwise_math500: gold='204_5' pred='204' False -> True
+r1_headwise_math500: gold='2' pred=None True -> False
+r1_headwise_s43_math500: gold='\\frac{9}{100}' pred=None True -> False
+r1_headwise_s43_math500: gold='\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}' pred='\\begin{pmatrix} \\dfrac{16}{49} \\\\ \\dfrac{48}{49} \\\\ \\dfrac{24}{49} \\end{pmatrix}' False -> True
+r1_headwise_s43_math500: gold='4210_{5}' pred='4210' False -> True
+r1_headwise_s43_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_headwise_s43_math500: gold='0' pred=None True -> False
+r1_headwise_s44_math500: gold='\\$18.90' pred='18.90' False -> True
+r1_headwise_s44_math500: gold='20' pred=None True -> False
+r1_headwise_s44_math500: gold='\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}' pred='\\begin{pmatrix} \\dfrac{16}{49} \\\\ \\dfrac{48}{49} \\\\ \\dfrac{24}{49} \\end{pmatrix}' False -> True
+r1_headwise_s44_math500: gold='\\frac 34' pred='3/4' False -> True
+r1_headwise_s44_math500: gold='4210_{5}' pred='4210' False -> True
+r1_headwise_s44_math500: gold='\\sqrt{53}' pred='√53' False -> True
+r1_headwise_s44_math500: gold='46' pred=None True -> False
+r1_headwise_s44_math500: gold='1' pred=None True -> False
+r1_headwise_s44_math500: gold='100' pred=None True -> False
+r1_headwise_s44_math500: gold='204_5' pred='204' False -> True
+r1_headwise_s44_math500: gold='2' pred=None True -> False

@@ -1,0 +1,13 @@
+{
+  "name": "r1_base",
+  "dataset": "math500",
+  "problems": 100,
+  "k": 1,
+  "accuracy": 0.59,
+  "strict_accuracy": 0.01,
+  "format_rate": 0.0,
+  "avg_tokens": 2673.04,
+  "truncated_rate": 0.41,
+  "repetition_rate": 0.21235275294159975,
+  "accuracy_per_1k_tokens": 0.22072247328883968
+}

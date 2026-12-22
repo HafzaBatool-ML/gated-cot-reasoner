@@ -1,0 +1,13 @@
+{
+  "name": "base",
+  "dataset": "gsm8k",
+  "problems": 200,
+  "k": 1,
+  "accuracy": 0.465,
+  "strict_accuracy": 0.125,
+  "format_rate": 0.425,
+  "avg_tokens": 205.315,
+  "truncated_rate": 0.0,
+  "repetition_rate": 0.021100768563359983,
+  "accuracy_per_1k_tokens": 2.2648126050215525
+}

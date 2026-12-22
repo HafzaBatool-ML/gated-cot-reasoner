@@ -1,0 +1,271 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage{xcolor}
+\graphicspath{{figures/}}
+\newcommand{\todo}[1]{\textbf{\textcolor{red}{[#1]}}}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+
+\begin{document}
+
+\title{Gated Attention Meets Long Chain-of-Thought: Reproducing an Attention-Sink-Free Transformer and Retrofitting It into a Small Reasoning Model}
+
+\author{\IEEEauthorblockN{\todo{Your full name}}
+\IEEEauthorblockA{Faculty of Computer Science and Engineering\\
+GIK Institute of Engineering Sciences and Technology, Pakistan\\
+\todo{registration number, e-mail}}}
+
+\maketitle
+
+\begin{abstract}
+Qiu et al.\ show that a sigmoid gate applied after scaled dot-product attention removes the attention sink when a model is trained from scratch \cite{qiu2025gated}. We ask two questions. First, do the authors' released 1B checkpoints reproduce the claim? Second, can the gate be retrofitted into a pretrained reasoning model, and does it reduce looping and degradation in long chain-of-thought (CoT)? On the released checkpoints, mean first-token attention falls from 0.457 to 0.075 (headwise gate) and 0.033 (elementwise gate), and GSM8K accuracy rises from 62.7\% to 65.0\% and 66.2\% (elementwise: $p{=}0.012$, McNemar). Perplexity on WikiText-2 does \emph{not} improve (12.39 vs.\ 12.51 and 12.68). Retrofitting gates into DeepSeek-R1-Distill-Qwen-1.5B with LoRA gave no reliable benefit on MATH-500 over three seeds (headwise $+0.3$ points, 95\% CI $[-5.0,+5.7]$; elementwise $-4.7$ points, CI $[-11.3,+2.0]$), left the 34\% truncation rate and the looping share unchanged, and did not enlarge pass@16 on 30 hard problems. Starting the gates half-open reduced softmax first-token mass from 0.41 to 0.31 but not accuracy. We also describe a verifier bug found and corrected during the study, and a from-scratch three-model Transformer implementation and a QLoRA format-adaptation study that precede the main experiments.
+\end{abstract}
+
+\begin{IEEEkeywords}
+gated attention, attention sink, large reasoning models, LoRA, chain-of-thought, pass@k
+\end{IEEEkeywords}
+
+\section{Introduction}
+Long chain-of-thought (CoT) rollouts of 4k--16k tokens are central to current reasoning models, and they often end in repetition loops. A plausible cause is the attention sink \cite{xiao2023sink}: because softmax weights sum to one, heads that have nothing useful to read park their mass on the first token. Qiu et al.\ report that a head-specific sigmoid gate on the attention output removes the sink and stabilises training \cite{qiu2025gated}. Their study is about pretraining and does not evaluate reasoning. This report tests whether the claim holds up in our hands and whether it transfers to long CoT.
+
+\textbf{Contributions.} (i) We reproduce the sink result and part of the benchmark gains on the authors' checkpoints, and report where the paper's claims were \emph{not} reproduced. (ii) We implement the gate as forward hooks on a Hugging Face decoder, so that any Qwen2-style model can be retrofitted, and evaluate it with a matched control, three seeds, paired statistics and pass@$k$. (iii) We give a CoT failure taxonomy showing that about one third of 4096-token budgets end in a cut-off, half of those in a loop, independent of the gate.
+
+\section{Background and Positioning}
+\subsection{Multi-head attention and the gate}
+For input $X\in\mathbb{R}^{n\times d_{\text{model}}}$ each head computes \cite{vaswani2017attention}
+\begin{align}
+Q&=XW_Q,\quad K=XW_K,\quad V=XW_V,\\
+Y&=\operatorname{softmax}\!\Big(\tfrac{QK^\top}{\sqrt{d_k}}\Big)V,\qquad O=\operatorname{Concat}(Y_1,\dots,Y_h)\,W_O .
+\end{align}
+Each softmax row is non-negative and sums to one. Qiu et al.\ modulate a tensor $Y$ with a gate computed from the hidden state $X$ \cite{qiu2025gated}:
+\begin{equation}
+Y' = Y\odot\sigma(XW_\theta),\qquad \sigma(z)=\tfrac{1}{1+e^{-z}} .
+\label{eq:gate}
+\end{equation}
+They compare five positions (G1: after SDPA; G2/G3/G4: after the value/key/query projection; G5: after $W_O$), headwise versus elementwise scores, and head-specific versus shared gates. G1 is best (15B MoE, 400B tokens: test PPL 6.026 $\to$ 5.761, GSM8K 52.92 $\to$ 55.27), and G5 gives nothing (6.017). They give two explanations. First, $W_V$ and $W_O$ compose into one low-rank linear map, because $o_i^k=\sum_j S^k_{ij}X_j(W_V^kW_O^k)$ with $d_k<d_{\text{model}}$, and a G1 gate inserts a non-linearity in between. Second, the gate is query-dependent and sparse (mean score 0.116), which removes the sink: first-token attention falls from 46.7\% to 4.8\%. Fig.~\ref{fig:arch} shows the position we use.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[scale=0.92,transform shape,
+ box/.style={draw,rounded corners=2pt,minimum height=0.8cm,font=\footnotesize,align=center,fill=blue!6},
+ gate/.style={draw,rounded corners=2pt,minimum height=0.8cm,font=\footnotesize,align=center,fill=red!14,draw=red!70!black,thick},
+ arr/.style={-{Stealth[length=2mm]},thick}]
+\node[box] (x) at (0,0) {$X$\\ pre-norm\\ hidden state};
+\node[box] (q) at (2.6,1.1) {$XW_Q$};
+\node[box] (k) at (2.6,0) {$XW_K$};
+\node[box] (v) at (2.6,-1.1) {$XW_V$};
+\node[box,minimum width=3.2cm] (s) at (5.9,0) {SDPA\\ $\operatorname{softmax}(QK^\top/\sqrt{d_k})V$\\ \scriptsize weights sum to 1};
+\node[gate,minimum width=2.4cm] (g) at (9.3,0) {\textbf{gate G1}\\ $Y\odot\sigma(XW_\theta)$};
+\node[box] (c) at (11.7,0) {concat\\ heads};
+\node[box] (o) at (13.4,0) {$\cdot W_O$};
+\node (out) at (14.6,0) {$O$};
+\draw[arr] (x) -- (q); \draw[arr] (x) -- (k); \draw[arr] (x) -- (v);
+\draw[arr] (q) -- (s.north west); \draw[arr] (k) -- (s); \draw[arr] (v) -- (s.south west);
+\draw[arr] (s) -- (g); \draw[arr] (g) -- (c); \draw[arr] (c) -- (o); \draw[arr] (o) -- (out);
+\draw[arr,dashed,red!70!black] (x.south) -- ++(0,-1.9) -| (g.south)
+ node[pos=0.25,below,font=\scriptsize,text=red!60!black]{gate score computed from the current token's hidden state (query-dependent)};
+\end{tikzpicture}
+\caption{Attention layer with the SDPA-output gate (G1) of Qiu et al.\ Vanilla attention is the path without the red block. $W_\theta$ outputs one score per head (headwise) or per head dimension (elementwise).}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Positioning in the reasoning-model taxonomy}
+Table~\ref{tab:tax} places our pipeline on the five axes of the taxonomy of Zhang et al.\ \cite{zhang2025survey}. Gated attention itself is an architecture change and is orthogonal to these axes. We therefore take the survey's open problems as the evaluation lens: we measure pass@1 against pass@$k$ to separate distribution sharpening from capability discovery \cite{yue2025limit}, and accuracy per generated token as test-time compute efficiency.
+
+\begin{table}[t]
+\caption{Our pipeline on the taxonomy axes of \cite{zhang2025survey}.}
+\label{tab:tax}
+\centering\footnotesize
+\begin{tabular}{@{}p{2.1cm}p{5.5cm}@{}}
+\toprule
+Axis & This work \\ \midrule
+Reward paradigm & None at training time. A rule-based outcome verifier filters teacher traces and scores evaluation. \\
+Optimisation & Supervised cross-entropy on completion tokens (no critic, no RL). GRPO code was written but not run. \\
+Training paradigm & Distillation: teacher traces with rejection sampling (Phase 2), self-distillation (Phase 3). \\
+Test-time scaling & Explicit token-level CoT up to 4096 tokens; sampling with pass@$k$ and cons@$k$. \\
+Learning dynamics & Sharpening versus exploration, read from the gap between pass@1 and pass@16. \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Phase 1: Transformers from Scratch}
+We implemented three small Transformers in PyTorch without \texttt{nn.Transformer}: sinusoidal positions, multi-head scaled dot-product attention, pre-LayerNorm residual blocks \cite{xiong2020prenorm}, padding masks, and a causal mask in the decoder. All use $d_{\text{model}}{=}128$ and 4 heads. Unit tests check mask shapes, and the decoder's maximum attention weight on future positions is exactly 0.
+
+\begin{table}[t]
+\caption{Phase 1 models (synthetic reasoning data).}
+\label{tab:p1}
+\centering\footnotesize
+\begin{tabular}{@{}p{2.3cm}p{1.2cm}p{3.7cm}@{}}
+\toprule
+Model & Params & Result \\ \midrule
+Encoder, 2 layers (category classifier) & 409,987 & val.\ acc.\ 1.000; \textbf{0.594} on held-out templates \\
+Decoder, 3 layers (reasoning traces) & 607,872 & answer acc.\ 1.000, format 1.000 (200 prompts) \\
+Enc--dec, 2 layers (CoT to answer) & 939,008 & exact match \textbf{0.930} (0.874 on self-correction traces) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{fig_phase1_loss.pdf}
+\caption{Phase 1 loss curves (log scale). The encoder--decoder was trained for 12 epochs on 15{,}000 pairs.}
+\label{fig:p1}
+\end{figure*}
+
+The encoder reaches perfect validation accuracy in one epoch because the templates are easy; on unseen templates it drops to 0.594, so it partly memorised template cues. The encoder--decoder needed more training than our first attempt: 6 epochs on 6{,}000 pairs gave 0.367 exact match with the validation loss still falling, and 12 epochs on 15{,}000 pairs gave 0.930 (validation loss 0.128 $\to$ 0.012). The three sanity checks of the final model are all correct, including a trace that corrects itself (``Wait, no: 20 - 7 = 13'' $\to$ \texttt{<answer>13</answer>}). The traces are on average 6.9 times longer than the answers.
+
+\section{Phase 2: QLoRA Format Adaptation}
+\subsection{Data}
+We drew GSM8K training problems \cite{cobbe2021gsm8k}, removed duplicates, and asked DeepSeek-R1-Distill-Qwen-1.5B \cite{deepseek2025r1} to solve them (temperature 0.6, up to 3000 new tokens). A trace was kept only if (a) it contained a closing \texttt{</think>}, (b) the final answer matched the gold answer under the verifier, and (c) its 8-gram repetition rate was below 0.3. Of 672 attempted problems, 503 passed; we kept 500 (450 train, 50 validation, mean 150 words of reasoning). Each sample is rendered as \texttt{<think>...</think><answer>...</answer>}. Samples longer than 2048 tokens are dropped, not truncated (2 of 450 dropped).
+
+\subsection{Method}
+We adapt Qwen2.5-1.5B-Instruct \cite{qwen2024qwen25}. For a frozen weight $W$ LoRA adds $\frac{\alpha}{r}BA$ with $B$ initialised to zero \cite{hu2022lora}, and QLoRA stores $W$ in 4-bit NormalFloat \cite{dettmers2023qlora}. We use $r{=}16$, $\alpha{=}32$ on all seven linear projections, giving 18,464,768 trainable parameters (1.18\% of 1.56B). The loss is cross-entropy on completion tokens only,
+$\mathcal{L}=-\sum_{t\in\text{completion}}\log p_\theta(y_t\mid y_{<t},x)$.
+Training used learning rate $2{\times}10^{-4}$, three epochs, effective batch 16 and cosine decay (265~s on one RTX 4090). Validation loss was 0.349, 0.341 and 0.341 after epochs 1--3, so more epochs would not have helped.
+
+\subsection{Results}
+On 200 held-out GSM8K test problems (Table~\ref{tab:p2}) the adapter lifts format compliance from 42.5\% to 100\% and accuracy from 0.465 to 0.580, with no change in length. It fixed 46 problems and broke 23; the paired difference is $+11.5$ points (95\% CI $[+4.0,+19.5]$, $p{=}0.008$, exact McNemar). Strict accuracy, which accepts only answers inside the \texttt{<answer>} tag, rises from 0.125 to 0.580, so part of the headline gain is format learning and not better reasoning.
+
+\begin{table}[t]
+\caption{Phase 2: base versus QLoRA-adapted Qwen2.5-1.5B-Instruct on 200 GSM8K test problems (greedy).}
+\label{tab:p2}
+\centering\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Acc. & Strict acc. & Format & Avg tokens & Repetition \\ \midrule
+Base & 0.465 & 0.125 & 0.425 & 205.3 & 0.021 \\
+QLoRA & \textbf{0.580} & \textbf{0.580} & \textbf{1.000} & 204.3 & 0.008 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Phase 3: Gated Attention}
+\subsection{Reproduction on the authors' checkpoints}
+We evaluated the released 1B baseline, headwise-gated and elementwise-gated models in a separate environment (the checkpoint code needs \texttt{transformers} 4.46.3). Perplexity and first-token attention were measured on 50 WikiText-2 test passages of up to 1024 tokens. GSM8K used the full 1319-problem test set, eight-shot CoT with the first eight training problems as exemplars, greedy decoding, and the last number after \texttt{\#\#\#\#} as the answer.
+
+\begin{table}[t]
+\caption{Reproduction on the authors' released checkpoints. GSM8K intervals are 95\% Wilson; $p$ is exact McNemar against the baseline.}
+\label{tab:repro}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Baseline & Headwise & Elementwise \\ \midrule
+WikiText-2 PPL $\downarrow$ & \textbf{12.39} & 12.51 & 12.68 \\
+First-token attn.\ (mean) & 0.457 & 0.075 & \textbf{0.033} \\
+First-token attn.\ (max layer) & 0.787 & 0.190 & 0.079 \\
+GSM8K accuracy & 0.627 & 0.650 & \textbf{0.662} \\
+\ \ 95\% interval & [.601, .653] & [.624, .675] & [.636, .687] \\
+\ \ gate-only / base-only right & --- & 176/146 & 184/138 \\
+\ \ $p$ vs.\ baseline & --- & 0.106 & \textbf{0.012} \\ \bottomrule
+\end{tabular}
+\end{table}
+
+The sink result reproduces: baseline mean first-token mass 0.457 matches the paper's 46.7\%, and the gated models are far lower (Fig.~\ref{fig:sink}a). Only the elementwise gain on GSM8K is statistically reliable, and perplexity moves slightly the wrong way, which we could not explain: our test set and passage selection differ from the paper's, and the released 1B checkpoints are not the models of the paper's tables. Their training data is unknown to us, so train--test overlap cannot be excluded; it would affect all three models alike.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{fig_sink.pdf}
+\caption{First-token attention mass. (a) The sink is removed in scratch-trained gated models. (b) Retrofitting gives only a partial change, and only when gates start half-open ($b{=}0$).}
+\label{fig:sink}
+\end{figure*}
+
+\subsection{Retrofit: method}
+\textbf{Gate implementation.} We attach a gate to every attention block of a decoder using two forward hooks: one before \texttt{self\_attn} computes $\sigma(xW_\theta+b)$ from the block input, and one before \texttt{o\_proj} multiplies the SDPA output by it. SDPA kernels and the KV cache are untouched. Headwise gates add $h$ outputs per layer and elementwise gates add $h\,d_k$. For DeepSeek-R1-Distill-Qwen-1.5B (28 layers, $h{=}12$, $d_k{=}128$, $d_{\text{model}}{=}1536$) this is 516,432 and 66,103,296 parameters. We set $W_\theta{=}0$ and $b{=}b_0$, so every gate starts at $\sigma(b_0)$: $b_0{=}4$ gives 0.982 (almost the original model) and $b_0{=}0$ gives 0.5.
+
+\textbf{Training and arms.} Gates (learning rate $10^{-3}$) and LoRA adapters ($r{=}8$, $\alpha{=}16$ on $q,k,v,o$, learning rate $10^{-4}$) train for two epochs (114 steps, max length 4096) on 450 self-distilled GSM8K traces. The arms are: control (LoRA only, same data and budget), headwise and elementwise gates ($b_0{=}4$), each with seeds 42, 43 and 44, and headwise with $b_0{=}0$ (seed 42). Trainable parameters are 2.18M, 2.70M and 68.3M; final validation losses are 0.150, 0.149 and 0.150 (Fig.~\ref{fig:p3loss}).
+
+\textbf{Evaluation.} MATH-500 \cite{lightman2023verify}: a fixed random subset of 100 problems, greedy decoding, at most 4096 new tokens. pass@$k$ uses 30 Level 4--5 problems, 16 samples at temperature 0.6, with the unbiased estimator $\hat p=1-\binom{n-c}{k}/\binom{n}{k}$ \cite{chen2021codex} and majority voting cons@$k$ \cite{wang2022selfconsistency}. Efficiency is accuracy per 1000 generated tokens. Paired confidence intervals resample problems and average over seeds.
+
+\textbf{A verifier bug.} Our first verifier rejected correct answers such as \texttt{18.90} against the gold \verb|\$18.90|, \texttt{3/4} against \verb|\frac 34|, and base subscripts, and it credited cut-off generations through a last-number fallback. We fixed both for every arm and re-scored the saved generations. Seed-42 accuracies changed from 0.58/0.56/0.62/0.58 to 0.59/0.60/0.64/0.59 (base/control/headwise/elementwise), which shrank the headwise lead over control from 6 to 4 points. All numbers below use the corrected verifier.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_phase3_loss.pdf}
+\caption{Phase 3 training loss (seed 42). The $b_0{=}0$ run starts at 1.30 because every attention output is halved, and falls below 0.4 within 20 steps; its final validation loss is 0.193.}
+\label{fig:p3loss}
+\end{figure}
+
+\section{Results and Analysis}
+\subsection{Accuracy, length and efficiency}
+\begin{table*}[t]
+\caption{Retrofit results on MATH-500 (100 problems, greedy, 4096-token cap). Means over seeds 42--44; $\pm$ is the standard deviation over seeds. The paired columns compare with the control (problems resampled, 5000 bootstrap draws; $p$ from a sign-flip test).}
+\label{tab:retro}
+\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Arm & Accuracy & Strict acc. & Format & Avg tokens & Truncated & Repetition & Acc./1k tok. & $\Delta$ vs.\ control [95\% CI], $p$ \\ \midrule
+Base R1 (no training) & 0.590 & 0.010 & 0.000 & 2673 & 0.41 & 0.212 & 0.221 & --- \\
+Control (LoRA) & 0.627$\pm$.031 & 0.220 & 0.267 & 2339 & 0.34 & 0.186 & 0.268 & --- \\
+Headwise gate, $b_0{=}4$ & 0.630$\pm$.010 & 0.310 & 0.343 & 2324 & 0.33 & 0.190 & 0.271 & $+0.003$ [$-.050,+.057$], 1.00 \\
+Elementwise gate, $b_0{=}4$ & 0.580$\pm$.010 & 0.390 & 0.473 & 2276 & 0.35 & 0.184 & 0.255 & $-0.047$ [$-.113,+.020$], 0.22 \\
+Headwise gate, $b_0{=}0$ (seed 42) & 0.580 & 0.400 & 0.480 & 2138 & 0.34 & 0.197 & 0.271 & $-0.020$ [$-.120,+.080$], 0.85 \\ \bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:retro} contains the main negative result. The headwise gate matches the control, the elementwise gate is lower (not significantly, and below the control in all three seeds), and neither changes truncation or repetition. Two effects are real but not about reasoning. Training shortens the average CoT from 2673 to about 2300 tokens for every trained arm, including the control. The elementwise gate learns the \texttt{<answer>} format better (format rate 0.473 against 0.267), which inflates strict accuracy. Seed noise is large: the control alone ranges from 0.60 to 0.66.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_passk_seeds.pdf}
+\caption{Left: pass@$k$ on 30 hard MATH-500 problems (seed 42, 16 samples). Right: accuracy per seed; black bars are means.}
+\label{fig:passk}
+\end{figure}
+
+\subsection{Sharpening versus discovery}
+Fig.~\ref{fig:passk} (left) shows that SFT on short traces did not enlarge coverage. pass@16 is 0.767 for the base model, 0.700 for the control and 0.733 for the gated model, which is a difference of one to two problems out of 30 (one problem is 3.3 points). cons@16 is 0.752, 0.682 and 0.700. The adapted models are neither sharper nor broader than the base model on these problems, so the gate gives no sign of capability discovery. This agrees in direction with the finding that training from a base model mainly samples what the base already solves \cite{yue2025limit}, although our training is SFT and not RL. We stopped at $k{=}16$ because $k{=}64$ was too expensive.
+
+\subsection{Why the retrofit did not remove the sink}
+Fig.~\ref{fig:sink}b and Table~\ref{tab:sink} give the diagnostic. With $b_0{=}4$ the mean gate stayed at 0.968 and first-token mass stayed at 0.41. With $b_0{=}0$ the softmax weight on the first token fell by a quarter (0.412 $\to$ 0.314), but the gates did not act selectively: ``effective'' mass divided by the mean gate (0.310) equals the raw mass (0.314). A gate that closed sink-heavy heads specifically would push the ratio below the raw value. The gates instead dampened all heads by about 0.63. This is far from the paper's regime, where the mean score is 0.116 and the sink almost disappears (0.075 and 0.033 in the released models). We offer three explanations, none tested in isolation: the pretrained $W_Q,W_K$ already encode the sink; gates that start near one receive a tiny gradient ($\sigma'(4){\approx}0.018$); and 114 steps is short.
+
+\begin{table}[t]
+\caption{Sink diagnostic on GSM8K prompts (seed 42).}
+\label{tab:sink}
+\centering\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Raw & Effective & Mean gate & Eff./mean gate \\ \midrule
+Control & 0.412 & 0.412 & --- & --- \\
+Headwise $b_0{=}4$ & 0.409 & 0.396 & 0.968 & 0.409 \\
+Headwise $b_0{=}0$ & 0.314 & 0.195 & 0.628 & 0.310 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Chain-of-Thought Error Analysis}
+We assigned every MATH-500 generation (seed 42, 100 per arm) to one of four classes (Fig.~\ref{fig:tax}). Greedy decoding is known to favour repetition \cite{holtzman2019degeneration}, and we use it for the main table. Class A is a cut-off with 8-gram repetition $\ge0.30$ and class B a cut-off below that threshold; the threshold is a heuristic, and some B cases show the same self-doubt pattern (a B example had repetition 0.28).
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_taxonomy.pdf}
+\caption{CoT outcome classes at the 4096-token cap (seed 42).}
+\label{fig:tax}
+\end{figure}
+
+About one third of generations hit the cap in every arm (34, 34 and 35), and half of those are loops (17, 18, 19). Cut-off generations had mean repetition 0.33--0.39 against 0.09--0.13 for completed ones, and the gate did not change this. Only the number of finished-but-wrong answers differs (9, 4, 10), which is within seed noise. Table~\ref{tab:ex} lists four cases we read by hand.
+
+\begin{table*}[t]
+\caption{Failure cases from the control arm (seed 42).}
+\label{tab:ex}
+\centering\footnotesize
+\begin{tabular}{@{}p{1.5cm}p{4.5cm}p{10.3cm}@{}}
+\toprule
+Class & Problem & What the model did \\ \midrule
+A: loop & Probability that 3 random points of a $3{\times}3$ grid are collinear (gold 2/21) & Listed the collinear triples, then wrote ``I might have missed some lines'' and re-listed the grid; the phrase ``(0,2), (1,1), (2,0) is the other diagonal'' appears 15 times. Re-enumeration loop after an unresolved doubt about completeness. \\
+A: loop & $(\sqrt2+\sqrt3)^3=a\sqrt2+b\sqrt3+c\sqrt6$, find $a{+}b{+}c$ (gold 20) & Doubted whether a $\sqrt6$ term exists (it does not; $c{=}0$) and restated one sentence about powers of $\sqrt2$ and $\sqrt3$ about 70 times. Verbatim loop triggered by one open question. \\
+B: long & Seat 7 people at a round table, 3 of them never adjacent (gold 144) & Sound inclusion--exclusion in progress, repetition 0.14, cut off before the final count. Reasoning was productive but longer than the budget. \\
+C: wrong & $0\le n<18$, $n\equiv-11213141 \pmod{18}$ (gold 13) & Reduced the number to 14 modulo 18 (the correct residue is 5) and then negated to 4. Arithmetic slip while combining residues modulo 2 and 9. \\ \bottomrule
+\end{tabular}
+\end{table*}
+
+The two loop types differ. The first repeats a computation to check completeness, and the second restates a fact it cannot settle. Both start from an unresolved doubt. A gate that only rescales attention outputs cannot resolve such a doubt, which is consistent with the null result in Table~\ref{tab:retro}. We did not test this explanation directly.
+
+\section{Limitations}
+(1) 100 evaluation problems resolve differences of about 5 points at best; headwise's $+0.3$ cannot rule out effects of $\pm5$. (2) Three seeds for the main arms but one seed for $b_0{=}0$ and for pass@$k$ (30 problems, $k\le16$). (3) The hypothesis concerns 4k--16k tokens, but we evaluated with a 4096-token cap, and our training traces are short (about 150 words). (4) One retrofit recipe (bias, learning rate, steps) was tried plus one bias ablation. A longer schedule or a different gate learning rate might behave differently. (5) The released 1B checkpoints are not the paper's models, and we never trained a gated model from scratch, so the contrast between retrofit and scratch training is an inference and not a controlled comparison. (6) Phase 1 uses synthetic templates, and the encoder generalises poorly to unseen ones (0.594). (7) The verifier is a rule-based normaliser; rare equivalent forms may still be mis-scored, equally for all arms.
+
+\section{Conclusion}
+Gated attention behaves as reported when trained from scratch: the sink disappears and GSM8K improves for the elementwise variant, although perplexity did not. When retrofitted into a pretrained reasoning model with a short LoRA schedule, we found no reliable gain on MATH-500, no reduction of loops, and no wider coverage. Starting the gates half-open reduced the softmax sink partly, but the gates acted as a uniform dampener and not as a selective filter. Our evidence supports the view that the benefit is a pretraining effect. The natural next steps are to train a small gated model from scratch on reasoning data and to evaluate beyond 4096 tokens.
+
+\section*{Reproducibility}
+Code, configurations, seeds, evaluation records and figure scripts are in the accompanying repository \todo{add GitHub URL and Hugging Face adapter link}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

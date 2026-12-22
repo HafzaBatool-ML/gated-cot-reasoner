@@ -1,0 +1,3 @@
+[OK ] 'What is 7 times 8 minus 5?' -> math (math=1.00, code=0.00, logic=0.00) expected=math
+[OK ] 'What does print('ab' * 2) show?' -> code (math=0.04, code=0.96, logic=0.00) expected=code
+[OK ] 'If every robot is a machine, is some machine a robot?' -> logic (math=0.00, code=0.04, logic=0.96) expected=logic

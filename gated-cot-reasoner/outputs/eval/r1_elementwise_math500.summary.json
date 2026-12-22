@@ -1,0 +1,13 @@
+{
+  "name": "r1_elementwise",
+  "dataset": "math500",
+  "problems": 100,
+  "k": 1,
+  "accuracy": 0.59,
+  "strict_accuracy": 0.36,
+  "format_rate": 0.46,
+  "avg_tokens": 2308.85,
+  "truncated_rate": 0.35,
+  "repetition_rate": 0.19442842102337982,
+  "accuracy_per_1k_tokens": 0.25553847153344733
+}

@@ -1,0 +1,13 @@
+{
+  "name": "r1_control_s44",
+  "dataset": "math500",
+  "problems": 100,
+  "k": 1,
+  "accuracy": 0.62,
+  "strict_accuracy": 0.19,
+  "format_rate": 0.25,
+  "avg_tokens": 2338.81,
+  "truncated_rate": 0.32,
+  "repetition_rate": 0.1853328076273873,
+  "accuracy_per_1k_tokens": 0.26509207673988056
+}

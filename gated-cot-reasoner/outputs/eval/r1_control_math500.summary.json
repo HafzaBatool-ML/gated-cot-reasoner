@@ -1,0 +1,13 @@
+{
+  "name": "r1_control",
+  "dataset": "math500",
+  "problems": 100,
+  "k": 1,
+  "accuracy": 0.6,
+  "strict_accuracy": 0.2,
+  "format_rate": 0.25,
+  "avg_tokens": 2345.75,
+  "truncated_rate": 0.34,
+  "repetition_rate": 0.19013581253885864,
+  "accuracy_per_1k_tokens": 0.2557817329212405
+}

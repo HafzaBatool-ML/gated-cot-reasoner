@@ -1,0 +1,13 @@
+{
+  "name": "r1_headwise",
+  "dataset": "math500",
+  "problems": 100,
+  "k": 1,
+  "accuracy": 0.64,
+  "strict_accuracy": 0.3,
+  "format_rate": 0.32,
+  "avg_tokens": 2378.79,
+  "truncated_rate": 0.34,
+  "repetition_rate": 0.19830037879750328,
+  "accuracy_per_1k_tokens": 0.26904434607510547
+}

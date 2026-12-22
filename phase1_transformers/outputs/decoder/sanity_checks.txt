@@ -1,0 +1,8 @@
+Q:047+038 <think>7+8+0=15 w5 c1; 4+3+1=8 w8 c0; 0+0+0=0 w0 c0</think><answer>85</answer>
+   true answer = 85
+Q:999+001 <think>9+1+0=10 w0 c1; 9+0+1=10 w0 c1; 9+0+1=10 w0 c1</think><answer>1000</answer>
+   true answer = 1000
+Q:305+698 <think>5+8+0=13 w3 c1; 0+9+1=10 w0 c1; 3+6+1=10 w0 c1</think><answer>1003</answer>
+   true answer = 1003
+
+{'answer_accuracy': 1.0, 'format_compliance': 1.0, 'avg_completion_chars': 73.015}

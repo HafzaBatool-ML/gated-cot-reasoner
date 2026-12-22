@@ -1,0 +1,7 @@
+{
+  "mode": "distill",
+  "seed": 42,
+  "train": 450,
+  "val": 50,
+  "avg_think_words": 149.914
+}

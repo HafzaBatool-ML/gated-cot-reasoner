@@ -1,0 +1,13 @@
+{
+  "name": "sft",
+  "dataset": "gsm8k",
+  "problems": 200,
+  "k": 1,
+  "accuracy": 0.58,
+  "strict_accuracy": 0.58,
+  "format_rate": 1.0,
+  "avg_tokens": 204.345,
+  "truncated_rate": 0.0,
+  "repetition_rate": 0.007927309115456728,
+  "accuracy_per_1k_tokens": 2.838337125938976
+}

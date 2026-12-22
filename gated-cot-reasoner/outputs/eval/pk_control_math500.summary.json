@@ -1,0 +1,19 @@
+{
+  "name": "pk_control",
+  "dataset": "math500",
+  "problems": 30,
+  "k": 16,
+  "accuracy": 0.42291666666666666,
+  "strict_accuracy": 0.0875,
+  "format_rate": 0.19166666666666668,
+  "avg_tokens": 2692.33125,
+  "truncated_rate": 0.4,
+  "repetition_rate": 0.14764112762260087,
+  "accuracy_per_1k_tokens": 0.15708195886619322,
+  "pass@1": 0.42291666666666666,
+  "cons@1": 0.4543333333333333,
+  "pass@4": 0.6054945054945055,
+  "cons@4": 0.5968333333333333,
+  "pass@16": 0.7,
+  "cons@16": 0.6816666666666666
+}

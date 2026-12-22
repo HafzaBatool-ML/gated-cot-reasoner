@@ -1,0 +1,23 @@
+# environments (never commit)
+hafza/
+.venv/
+.venv-repro/
+**/.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+
+# weights are published on Hugging Face instead
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+
+# scratch and duplicate results
+outputs/eval_backup/
+outputs/phase3_smoke/
+data/phase3_smoke/
+third_party/
+*.zip

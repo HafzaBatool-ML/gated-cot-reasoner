@@ -1,0 +1,10 @@
+IN : Hina has 12 pens. Then Hina gets 5 more: 12 + 5 = 17. So the final answer is 17.
+OUT: <answer>17</answer>
+
+IN : Ali has 20 coins. Then Ali gives 7 away: 20 - 7 = 14. Wait, no: 20 - 7 = 13. Let me stop here.
+OUT: <answer>13</answer>
+
+IN : Zoya has 6 books. Then it is multiplied by 3: 6 * 3 = 18. Then Zoya gets 4 more: 18 + 4 = 22. Let me stop here.
+OUT: <answer>22</answer>
+
+{'exact_match_all': 0.93, 'exact_match_self_correction': 0.8740740740740741, 'exact_match_no_explicit_final': 0.9570552147239264, 'compression_ratio_chars': 6.883774250440917}

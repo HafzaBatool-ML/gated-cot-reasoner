@@ -1,0 +1,25 @@
+model_name: Qwen/Qwen2.5-1.5B-Instruct
+train_file: data/phase2/train.jsonl
+val_file: data/phase2/val.jsonl
+output_dir: outputs/phase2_sft
+four_bit: true            # true = QLoRA, false = 16-bit LoRA
+seed: 42
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+train:
+  max_length: 2048        # longer samples are DROPPED, never truncated
+  epochs: 3
+  batch_size: 2
+  grad_accum: 8
+  lr: 2.0e-4
+grpo:                     # bonus stage
+  output_dir: outputs/phase2_grpo
+  sft_adapter: outputs/phase2_sft/adapter
+  lr: 1.0e-5
+  batch_size: 4           # must be a multiple of num_generations
+  num_generations: 4
+  max_completion_length: 768
+  max_steps: 300

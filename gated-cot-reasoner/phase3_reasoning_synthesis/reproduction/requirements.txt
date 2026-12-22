@@ -1,0 +1,8 @@
+# SEPARATE virtual environment: the authors' checkpoint code targets the old 4.x API.
+torch>=2.4
+transformers==4.46.3
+accelerate
+datasets
+huggingface_hub
+safetensors
+matplotlib

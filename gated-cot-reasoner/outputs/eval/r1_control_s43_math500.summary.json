@@ -1,0 +1,13 @@
+{
+  "name": "r1_control_s43",
+  "dataset": "math500",
+  "problems": 100,
+  "k": 1,
+  "accuracy": 0.66,
+  "strict_accuracy": 0.27,
+  "format_rate": 0.3,
+  "avg_tokens": 2331.93,
+  "truncated_rate": 0.35,
+  "repetition_rate": 0.18187013827055068,
+  "accuracy_per_1k_tokens": 0.2830273636001081
+}
