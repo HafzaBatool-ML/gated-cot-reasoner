@@ -264,7 +264,8 @@ The two loop types differ. The first repeats a computation to check completeness
 Gated attention behaves as reported when trained from scratch: the sink disappears and GSM8K improves for the elementwise variant, although perplexity did not. When retrofitted into a pretrained reasoning model with a short LoRA schedule, we found no reliable gain on MATH-500, no reduction of loops, and no wider coverage. Starting the gates half-open reduced the softmax sink partly, but the gates acted as a uniform dampener and not as a selective filter. Our evidence supports the view that the benefit is a pretraining effect. The natural next steps are to train a small gated model from scratch on reasoning data and to evaluate beyond 4096 tokens.
 
 \section*{Reproducibility}
-Code, configurations, seeds, evaluation records and figure scripts are in the accompanying repository \todo{add GitHub URL and Hugging Face adapter link}.
+Code, configurations, seeds, evaluation records and figure scripts are in the accompanying repository \url{https://github.com/HafzaBatool-ML/gated-cot-reasoner}
+\url{https://huggingface.co/batool23/gated-cot-reasoner}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
