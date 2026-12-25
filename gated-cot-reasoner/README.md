@@ -13,7 +13,7 @@ Phase 2: LoRA/QLoRA reasoning adaptation. Phase 3: reproduce Gated Attention
     tests/                           CPU sanity tests
 
 ## 0. Setup
-Edit in VS Code on your PC; train on a GPU (Colab/Kaggle T4 terminal, or a lab server).
+
 `git push` from the PC, `git clone` on the GPU machine. Run every command from the repo root.
 On Windows, activate with `.venv\Scripts\activate`.
 
@@ -24,8 +24,7 @@ On Windows, activate with `.venv\Scripts\activate`.
 ## 1. Phase 2: data
     python -m phase2_peft_adaptation.prepare_data --mode gsm8k --n 600           # quick pipeline check
     python -m phase2_peft_adaptation.prepare_data --mode distill --n 500         # final: verified teacher traces
-Read 30 samples by hand before training, and record what you reject and why (viva).
-Traces from the teacher can be long; check how many `train_lora` drops at `max_length`.
+    
 
 ## 2. Phase 2: train and ablate
     python -m phase2_peft_adaptation.train_lora
@@ -42,8 +41,6 @@ In a second environment:
     python -m venv .venv-repro && source .venv-repro/bin/activate
     pip install -r phase3_reasoning_synthesis/reproduction/requirements.txt
     python phase3_reasoning_synthesis/reproduction/reproduce_official.py
-Also clone https://github.com/qiuzh20/gated_attention into `third_party/` and be able to explain
-`Qwen3Attention` in `modeling_qwen3.py`. Record the commit hash you used.
 
 The official repo has model code and a demo, but no training code. Its checkpoints are 1B models.
 
@@ -65,7 +62,7 @@ The official repo has model code and a demo, but no training code. Its checkpoin
         elementwise=outputs/phase3/elementwise_seed42
 Repeat training with `--seed 43` and `--seed 44` if GPU time allows.
 
-pass@k bonus (+4), for each model:
+pass@k bonus, for each model:
 
     python evaluate.py --name k_headwise --model $M --run outputs/phase3/headwise_seed42 \
         --dataset math500 --levels 4 5 --n 30 --k 64 --max_new_tokens 4096
