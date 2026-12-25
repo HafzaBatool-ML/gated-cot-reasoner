@@ -19,22 +19,11 @@ Question: does the attention-sink-free gate of Qiu et al. (NeurIPS 2025) help lo
 * Phase 2: QLoRA lifted GSM8K accuracy 46.5% -> 58.0% and format compliance 42.5% -> 100%.
 
 ## Reproduce
-
-```
 cd gated-cot-reasoner
-python -m venv .venv \&\& .venv\\Scripts\\activate          # Windows; use source .venv/bin/activate on Linux
+python -m venv .venv
+.venv\Scripts\activate          # Linux: source .venv/bin/activate
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132
 pip install -r requirements.txt
-python scripts/download\_weights.py --repo batool23/gated-cot-reasoner
-.\\scripts\\eval\_all.ps1          # or: bash scripts/eval\_all.sh
-```
-
-Weights: https://huggingface.co/batool23/gated-cot-reasoner
-Details: `gated-cot-reasoner/README.md` and the paper in `paper/`.
-
-
-
-GitHub: https://github.com/HafzaBatool-ML/gated-cot-reasoner
-
-Hugging Face: https://huggingface.co/batool23/gated-cot-reasoner
+python scripts/download_weights.py --repo batool23/gated-cot-reasoner
+.\scripts\eval_all.ps1          # Linux: bash scripts/eval_all.sh
 

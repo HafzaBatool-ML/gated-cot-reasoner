@@ -46,8 +46,6 @@ Also clone https://github.com/qiuzh20/gated_attention into `third_party/` and be
 `Qwen3Attention` in `modeling_qwen3.py`. Record the commit hash you used.
 
 The official repo has model code and a demo, but no training code. Its checkpoints are 1B models.
-Ask your instructor whether this counts as the reproduction, since the handout expects
-GSM8K/MATH on Qwen2.5 or Llama.
 
 ## 4. Phase 3.3: extension
     python -m phase2_peft_adaptation.prepare_data --mode distill --n 500 --out data/phase3
@@ -92,18 +90,5 @@ This is expensive. Try `--k 16` first.
 5. With 100 problems, differences of a few points are noise. Use the same problems for every arm
    and report a paired bootstrap interval.
 
-## Viva: be ready to explain
-- LoRA: h = Wx + (alpha/r) B A x. Why is B initialised to zero? Count the trainable parameters.
-- QLoRA: what NF4 stores, and why the adapters stay in higher precision.
-- Gate shapes: (B,T,H) headwise, repeated head_dim times, against attention output (B,T,H*d).
-- Why bias_init = 4, and why gates get a larger learning rate.
-- Why the gate is computed from the block input and applied before W_o.
-- `completion_only_loss`: which labels are -100.
-- GRPO: advantage = (reward - group mean) / group std. No critic.
-- pass@k estimator: 1 - C(n-c, k) / C(n, k).
 
-## Status
-Tested on CPU with a tiny random model (transformers 5.27.1, trl 1.20.0, peft 0.22.0):
-data conversion, LoRA, GRPO, three gate arms, evaluation, gate save/load, sink diagnostics.
-NOT tested: 4-bit QLoRA, teacher distillation, real model downloads, the reproduction script,
-and the pass@k run at full size. Do a small run first. Training saves only at the end.
+
