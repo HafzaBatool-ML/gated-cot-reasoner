@@ -4,7 +4,7 @@ GIK Institute, AIXXX Generative AI. Author: **Hafza Batool (CS2659)**.
 
 Question: does the attention-sink-free gate of Qiu et al. (NeurIPS 2025) help long chain-of-thought reasoning?
 
-|`phase1_transformers/`|Encoder, decoder and encoder-decoder Transformers written from scratch|
+|`phase1_transformers/`| Encoder, decoder and encoder-decoder Transformers written from scratch|
 |`gated-cot-reasoner/phase2_peft_adaptation/`|Phase 2: verified dataset, QLoRA/LoRA training, GRPO (written, not run)|
 |`gated-cot-reasoner/phase3_reasoning_synthesis/`|Phase 3: gate retrofit, sink diagnostics, reproduction of the authors' checkpoints|
 
