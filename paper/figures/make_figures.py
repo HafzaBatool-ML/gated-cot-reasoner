@@ -43,7 +43,7 @@ for x, r, e in zip(xs, raw, eff):
     ax[1].text(x - 0.2, r + 0.01, f"{r:.3f}", ha="center", fontsize=6.5)
     ax[1].text(x + 0.2, e + 0.01, f"{e:.3f}", ha="center", fontsize=6.5)
 ax[1].set_xticks(list(xs)); ax[1].set_xticklabels(labels); ax[1].set_ylim(0, 0.55)
-ax[1].set_title("(b) Our retrofit of R1-Distill-Qwen-1.5B"); ax[1].legend(loc="upper right")
+ax[1].set_title("(b) Our retrofit of R1-Distill-Qwen-1.5B"); ax[1].set_ylim(0, 0.62)
 plt.tight_layout(); plt.savefig("fig_sink.pdf"); plt.close()
 
 # ---- Fig 5: Phase 3 training loss (values logged by the trainer) ----

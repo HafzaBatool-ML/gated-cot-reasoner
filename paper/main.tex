@@ -126,6 +126,13 @@ We drew GSM8K training problems \cite{cobbe2021gsm8k}, removed duplicates, and a
 We adapt Qwen2.5-1.5B-Instruct \cite{qwen2024qwen25}. For a frozen weight $W$ LoRA adds $\frac{\alpha}{r}BA$ with $B$ initialised to zero \cite{hu2022lora}, and QLoRA stores $W$ in 4-bit NormalFloat \cite{dettmers2023qlora}. We use $r{=}16$, $\alpha{=}32$ on all seven linear projections, giving 18,464,768 trainable parameters (1.18\% of 1.56B). The loss is cross-entropy on completion tokens only,
 $\mathcal{L}=-\sum_{t\in\text{completion}}\log p_\theta(y_t\mid y_{<t},x)$.
 Training used learning rate $2{\times}10^{-4}$, three epochs, effective batch 16 and cosine decay (265~s on one RTX 4090). Validation loss was 0.349, 0.341 and 0.341 after epochs 1--3, so more epochs would not have helped.
+We fixed $r{=}16$ and $\alpha{=}32$ and did not sweep the rank. Fig.~\ref{fig:p2loss} shows the training curve.
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.85\columnwidth]{p2_loss.png}
+\caption{Phase 2 QLoRA training curve.}
+\label{fig:p2loss}
+\end{figure}
 
 \subsection{Results}
 On 200 held-out GSM8K test problems (Table~\ref{tab:p2}) the adapter lifts format compliance from 42.5\% to 100\% and accuracy from 0.465 to 0.580, with no change in length. It fixed 46 problems and broke 23; the paired difference is $+11.5$ points (95\% CI $[+4.0,+19.5]$, $p{=}0.008$, exact McNemar). Strict accuracy, which accepts only answers inside the \texttt{<answer>} tag, rises from 0.125 to 0.580, so part of the headline gain is format learning and not better reasoning.
@@ -164,6 +171,17 @@ GSM8K accuracy & 0.627 & 0.650 & \textbf{0.662} \\
 \end{table}
 
 The sink result reproduces: baseline mean first-token mass 0.457 matches the paper's 46.7\%, and the gated models are far lower (Fig.~\ref{fig:sink}a). Only the elementwise gain on GSM8K is statistically reliable, and perplexity moves slightly the wrong way, which we could not explain: our test set and passage selection differ from the paper's, and the released 1B checkpoints are not the models of the paper's tables. Their training data is unknown to us, so train--test overlap cannot be excluded; it would affect all three models alike.
+
+Fig.~\ref{fig:heat} shows the attention maps behind these numbers.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.32\textwidth]{baseline_attention.png}\hfill
+\includegraphics[width=0.32\textwidth]{gate_headwise_attention.png}\hfill
+\includegraphics[width=0.32\textwidth]{gate_elementwise_attention.png}
+\caption{Head-averaged attention on the first 40 tokens of one WikiText-2 passage, layers 1, 7, 21 and the last. Left to right: baseline, headwise gate, elementwise gate. Each panel has its own colour scale.}
+\label{fig:heat}
+\end{figure*}
 
 \begin{figure*}[t]
 \centering\includegraphics[width=\textwidth]{fig_sink.pdf}
@@ -224,9 +242,9 @@ Fig.~\ref{fig:sink}b and Table~\ref{tab:sink} give the diagnostic. With $b_0{=}4
 \begin{tabular}{@{}lcccc@{}}
 \toprule
  & Raw & Effective & Mean gate & Eff./mean gate \\ \midrule
-Control & 0.412 & 0.412 & --- & --- \\
+Control & 0.412 & 0.412 & 0.00 & 411702026.547 \\
 Headwise $b_0{=}4$ & 0.409 & 0.396 & 0.968 & 0.409 \\
-Headwise $b_0{=}0$ & 0.314 & 0.195 & 0.628 & 0.310 \\ \bottomrule
+Elementwise $b_0{=}4$ & 0.414 & 0.404 & 0.976 &  0.414 \\ \bottomrule
 \end{tabular}
 \end{table}
 
@@ -264,8 +282,7 @@ The two loop types differ. The first repeats a computation to check completeness
 Gated attention behaves as reported when trained from scratch: the sink disappears and GSM8K improves for the elementwise variant, although perplexity did not. When retrofitted into a pretrained reasoning model with a short LoRA schedule, we found no reliable gain on MATH-500, no reduction of loops, and no wider coverage. Starting the gates half-open reduced the softmax sink partly, but the gates acted as a uniform dampener and not as a selective filter. Our evidence supports the view that the benefit is a pretraining effect. The natural next steps are to train a small gated model from scratch on reasoning data and to evaluate beyond 4096 tokens.
 
 \section*{Reproducibility}
-Code, configurations, seeds, evaluation records and figure scripts are in the accompanying repository \url{https://github.com/HafzaBatool-ML/gated-cot-reasoner}
-\url{https://huggingface.co/batool23/gated-cot-reasoner}.
+Code, configurations, seeds, evaluation records and figure scripts are in the accompanying repository \url{https://github.com/HafzaBatool-ML/gated-cot-reasoner}. Adapter and gate weights are at \url{https://huggingface.co/batool23/gated-cot-reasoner}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
