@@ -6,9 +6,9 @@ Question: does the attention-sink-free gate of Qiu et al. (NeurIPS 2025) help lo
 
 |Folder|Content|
 |-|-|
-|`phase1\_transformers/`|Encoder, decoder and encoder-decoder Transformers written from scratch|
-|`gated-cot-reasoner/phase2\_peft\_adaptation/`|Phase 2: verified dataset, QLoRA/LoRA training, GRPO (written, not run)|
-|`gated-cot-reasoner/phase3\_reasoning\_synthesis/`|Phase 3: gate retrofit, sink diagnostics, reproduction of the authors' checkpoints|
+|`phase1_transformers/`|Encoder, decoder and encoder-decoder Transformers written from scratch|
+|`gated-cot-reasoner/phase2_peft_adaptation/`|Phase 2: verified dataset, QLoRA/LoRA training, GRPO (written, not run)|
+|`gated-cot-reasoner/phase3_reasoning_synthesis/`|Phase 3: gate retrofit, sink diagnostics, reproduction of the authors' checkpoints|
 |`gated-cot-reasoner/outputs/`|Evaluation records, summaries, plots (weights are on Hugging Face)|
 |`paper/`|IEEE paper (LaTeX)|
 
@@ -19,11 +19,14 @@ Question: does the attention-sink-free gate of Qiu et al. (NeurIPS 2025) help lo
 * Phase 2: QLoRA lifted GSM8K accuracy 46.5% -> 58.0% and format compliance 42.5% -> 100%.
 
 ## Reproduce
-```cd gated-cot-reasoner
+
+```
+cd gated-cot-reasoner
 python -m venv .venv
 .venv\Scripts\activate          # Linux: source .venv/bin/activate
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132
 pip install -r requirements.txt
 python scripts/download_weights.py --repo batool23/gated-cot-reasoner
-.\scripts\eval_all.ps1          # Linux: bash scripts/eval_all.sh```
+.\scripts\eval_all.ps1          # Linux: bash scripts/eval_all.sh
+```
 
