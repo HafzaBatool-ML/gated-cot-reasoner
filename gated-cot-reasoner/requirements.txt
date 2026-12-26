@@ -5,7 +5,7 @@ peft==0.22.0
 trl==1.20.0
 datasets==5.2.0
 accelerate==1.16.0
-bitsandbytes
-pyyaml
-sympy
-matplotlib
+bitsandbytes==0.51.0
+matplotlib==3.11.2
+PyYAML==6.0.5
+sympy==1.14.0
